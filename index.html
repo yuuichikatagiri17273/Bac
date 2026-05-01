@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة التواريخ - باك 2026</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;900&family=Cairo:wght@400;600;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --gold: #f0b429;
+    --dark: #0a0e1a;
+    --card: #1a2235;
+    --accent: #3b82f6;
+    --green: #22c55e;
+    --red: #ef4444;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Cairo', sans-serif;
+    background: var(--dark);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  body::after {
+    content: '';
+    position: fixed;
+    top: -200px; left: 50%;
+    transform: translateX(-50%);
+    width: 800px; height: 400px;
+    background: radial-gradient(ellipse, rgba(59,130,246,0.12) 0%, transparent 70%);
+    pointer-events: none; z-index: 0;
+  }
+  .container {
+    position: relative; z-index: 1;
+    max-width: 780px; margin: 0 auto; padding: 24px 16px;
+  }
+  header { text-align: center; margin-bottom: 32px; animation: fadeDown 0.7s ease; }
+  .badge {
+    display: inline-block;
+    background: rgba(240,180,41,0.15);
+    border: 1px solid rgba(240,180,41,0.4);
+    color: var(--gold); font-size: 12px; font-weight: 700;
+    padding: 4px 14px; border-radius: 20px; letter-spacing: 1px; margin-bottom: 12px;
+  }
+  h1 {
+    font-family: 'Tajawal', sans-serif;
+    font-size: clamp(24px, 5vw, 40px); font-weight: 900;
+    background: linear-gradient(135deg, #f0b429, #fff 50%, #3b82f6);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text; line-height: 1.2; margin-bottom: 8px;
+  }
+  .subtitle { color: var(--muted); font-size: 14px; }
+  .score-bar {
+    display: flex; justify-content: space-between; align-items: center;
+    background: var(--card); border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 14px; padding: 14px 20px; margin-bottom: 24px;
+    animation: fadeUp 0.5s ease 0.2s both;
+  }
+  .stat { text-align: center; }
+  .stat-value { font-size: 22px; font-weight: 900; font-family: 'Tajawal', sans-serif; }
+  .stat-label { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .stat-value.gold { color: var(--gold); }
+  .stat-value.blue { color: var(--accent); }
+  .stat-value.green { color: var(--green); }
+  .divider { width: 1px; height: 36px; background: rgba(255,255,255,0.08); }
+  .progress-wrap {
+    background: rgba(255,255,255,0.06); border-radius: 6px;
+    height: 6px; margin-bottom: 28px; overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--gold));
+    border-radius: 6px; transition: width 0.5s ease;
+  }
+  .question-card {
+    background: var(--card); border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 20px; padding: 28px 24px; margin-bottom: 20px;
+    animation: fadeUp 0.5s ease; position: relative; overflow: hidden;
+  }
+  .question-card::before {
+    content: ''; position: absolute; top: 0; right: 0;
+    width: 120px; height: 120px;
+    background: radial-gradient(circle, rgba(240,180,41,0.07) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .q-number { font-size: 11px; color: var(--gold); font-weight: 700; letter-spacing: 1px; margin-bottom: 10px; }
+  .q-text { font-size: clamp(15px, 3vw, 18px); font-weight: 600; line-height: 1.6; color: #f1f5f9; }
+  .options {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 12px; margin-bottom: 20px;
+  }
+  @media (max-width: 480px) { .options { grid-template-columns: 1fr; } }
+  .option-btn {
+    background: rgba(255,255,255,0.04);
+    border: 1.5px solid rgba(255,255,255,0.1);
+    border-radius: 12px; color: var(--text);
+    font-family: 'Cairo', sans-serif; font-size: 14px; font-weight: 600;
+    padding: 14px 12px; cursor: pointer; transition: all 0.2s ease; text-align: center;
+  }
+  .option-btn:hover:not(:disabled) {
+    background: rgba(59,130,246,0.12);
+    border-color: rgba(59,130,246,0.5);
+    transform: translateY(-2px); box-shadow: 0 6px 20px rgba(59,130,246,0.15);
+  }
+  .option-btn.correct {
+    background: rgba(34,197,94,0.15); border-color: var(--green);
+    color: #86efac; animation: pulse-green 0.4s ease;
+  }
+  .option-btn.wrong {
+    background: rgba(239,68,68,0.15); border-color: var(--red);
+    color: #fca5a5; animation: shake 0.4s ease;
+  }
+  .option-btn.reveal-correct {
+    background: rgba(34,197,94,0.08);
+    border-color: rgba(34,197,94,0.4); color: #86efac;
+  }
+  .option-btn:disabled { cursor: default; }
+  .feedback {
+    border-radius: 12px; padding: 14px 18px; font-size: 14px; font-weight: 600;
+    margin-bottom: 20px; display: none; animation: fadeUp 0.3s ease; line-height: 1.6;
+  }
+  .feedback.show { display: block; }
+  .feedback.correct-fb { background: rgba(34,197,94,0.12); border: 1px solid rgba(34,197,94,0.3); color: #86efac; }
+  .feedback.wrong-fb { background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.3); color: #fca5a5; }
+  .next-btn {
+    display: none; width: 100%;
+    background: linear-gradient(135deg, var(--accent), #6366f1);
+    border: none; border-radius: 12px; color: white;
+    font-family: 'Cairo', sans-serif; font-size: 16px; font-weight: 700;
+    padding: 14px; cursor: pointer; transition: all 0.2s ease; margin-bottom: 12px;
+  }
+  .next-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(59,130,246,0.35); }
+  .next-btn.show { display: block; animation: fadeUp 0.3s ease; }
+  .end-screen { display: none; text-align: center; animation: fadeUp 0.6s ease; }
+  .end-screen.show { display: block; }
+  .end-trophy { font-size: 72px; margin-bottom: 16px; animation: bounce 1s ease infinite alternate; }
+  .end-title { font-family: 'Tajawal', sans-serif; font-size: 32px; font-weight: 900; margin-bottom: 8px; }
+  .end-score {
+    font-size: 52px; font-weight: 900; font-family: 'Tajawal', sans-serif;
+    background: linear-gradient(135deg, var(--gold), #fff);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text; margin: 16px 0;
+  }
+  .end-msg { color: var(--muted); font-size: 15px; margin-bottom: 28px; line-height: 1.7; }
+  .restart-btn {
+    background: linear-gradient(135deg, var(--gold), #f59e0b);
+    border: none; border-radius: 14px; color: #0a0e1a;
+    font-family: 'Cairo', sans-serif; font-size: 16px; font-weight: 900;
+    padding: 16px 40px; cursor: pointer; transition: all 0.2s ease;
+  }
+  .restart-btn:hover { transform: translateY(-3px); box-shadow: 0 10px 30px rgba(240,180,41,0.35); }
+  @keyframes fadeDown { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
+  @keyframes pulse-green { 0%{box-shadow:0 0 0 0 rgba(34,197,94,0.5)} 100%{box-shadow:0 0 0 12px rgba(34,197,94,0)} }
+  @keyframes bounce { from{transform:translateY(0)} to{transform:translateY(-10px)} }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <div class="badge">📅 باك 2026 — الفصل الأول</div>
+    <h1>لعبة التواريخ التاريخية</h1>
+    <p class="subtitle">28 حدثاً من الفيديو — خمّن التاريخ الصحيح!</p>
+  </header>
+
+  <div class="score-bar">
+    <div class="stat">
+      <div class="stat-value gold" id="score-display">0</div>
+      <div class="stat-label">نقاطك</div>
+    </div>
+    <div class="divider"></div>
+    <div class="stat">
+      <div class="stat-value blue" id="q-display">1 / 28</div>
+      <div class="stat-label">السؤال</div>
+    </div>
+    <div class="divider"></div>
+    <div class="stat">
+      <div class="stat-value green" id="correct-display">0</div>
+      <div class="stat-label">صحيح</div>
+    </div>
+  </div>
+
+  <div class="progress-wrap">
+    <div class="progress-fill" id="progress" style="width:0%"></div>
+  </div>
+
+  <div id="game-area">
+    <div class="question-card">
+      <div class="q-number" id="q-number">السؤال 1 من 28</div>
+      <div class="q-text" id="q-text">جاري التحميل...</div>
+    </div>
+    <div class="options" id="options"></div>
+    <div class="feedback" id="feedback"></div>
+    <button class="next-btn" id="next-btn" onclick="nextQuestion()">السؤال التالي ←</button>
+  </div>
+
+  <div class="end-screen" id="end-screen">
+    <div class="end-trophy" id="trophy">🏆</div>
+    <div class="end-title" id="end-title">أحسنت!</div>
+    <div class="end-score" id="end-score">0 / 28</div>
+    <div class="end-msg" id="end-msg"></div>
+    <button class="restart-btn" onclick="restartGame()">🔄 إعادة اللعبة</button>
+  </div>
+
+</div>
+
+<script>
+// جميع التواريخ من الفيديو بالضبط
+const ALL_QUESTIONS = [
+  // 1945
+  { event: "قُنبلت مدينة هيروشيما بالقنبلة الذرية", correct: "أوت 6 — 1945", wrong: ["أوت 9 — 1945", "أكتوبر 24 — 1945", "مارس 5 — 1953"] },
+  { event: "قُنبلت مدينة ناكازاكي بالقنبلة الذرية", correct: "أوت 9 — 1945", wrong: ["أوت 6 — 1945", "أكتوبر 24 — 1945", "جانفي 25 — 1949"] },
+  { event: "تأسيس هيئة الأمم المتحدة", correct: "أكتوبر 24 — 1945", wrong: ["أوت 6 — 1945", "أبريل 4 — 1949", "مارس 12 — 1947"] },
+
+  // 1947
+  { event: "إعلان مبدأ ترومان لمناهضة الشيوعية", correct: "مارس 12 — 1947", wrong: ["جوان 5 — 1947", "سبتمبر 22 — 1947", "أكتوبر 5 — 1947"] },
+  { event: "إعلان مشروع مارشال للمساعدات الأمريكية لأوروبا", correct: "جوان 5 — 1947", wrong: ["مارس 12 — 1947", "سبتمبر 22 — 1947", "أبريل 4 — 1949"] },
+  { event: "إعلان مبدأ جدانوف السوفيتي", correct: "سبتمبر 22 — 1947", wrong: ["مارس 12 — 1947", "جوان 5 — 1947", "أكتوبر 5 — 1947"] },
+  { event: "تأسيس مكتب الكومينفورم", correct: "أكتوبر 5 — 1947", wrong: ["سبتمبر 22 — 1947", "جانفي 25 — 1949", "أبريل 17 — 1956"] },
+
+  // 1949
+  { event: "تأسيس منظمة الكوميكون (التعاون الاقتصادي للدول الشيوعية)", correct: "جانفي 25 — 1949", wrong: ["أبريل 4 — 1949", "ماي 7 — 1949", "أكتوبر 7 — 1949"] },
+  { event: "تأسيس حلف شمال الأطلسي (الناتو)", correct: "أبريل 4 — 1949", wrong: ["جانفي 25 — 1949", "ماي 7 — 1949", "أكتوبر 7 — 1949"] },
+  { event: "تأسيس جمهورية ألمانيا الغربية (أديبيان)", correct: "ماي 7 — 1949", wrong: ["أبريل 4 — 1949", "أكتوبر 7 — 1949", "جانفي 25 — 1949"] },
+  { event: "تأسيس جمهورية ألمانيا الشرقية (أديبيان)", correct: "أكتوبر 7 — 1949", wrong: ["ماي 7 — 1949", "أبريل 4 — 1949", "جانفي 25 — 1949"] },
+
+  // 1953
+  { event: "وفاة الزعيم السوفيتي جوزيف ستالين", correct: "مارس 5 — 1953", wrong: ["جانفي 25 — 1949", "سبتمبر 8 — 1954", "أبريل 17 — 1956"] },
+
+  // 1954
+  { event: "تأسيس حلف جنوب شرق آسيا (سياتو / ميثاق مانيلا)", correct: "سبتمبر 8 — 1954", wrong: ["مارس 5 — 1953", "فيفري 24 — 1955", "ماي 14 — 1955"] },
+
+  // 1955
+  { event: "تأسيس حلف بغداد", correct: "فيفري 24 — 1955", wrong: ["أبريل 18-24 — 1955", "ماي 14 — 1955", "سبتمبر 8 — 1954"] },
+  { event: "مؤتمر باندونغ (18-24 أبريل)", correct: "أبريل 18-24 — 1955", wrong: ["فيفري 24 — 1955", "ماي 14 — 1955", "جانفي 5 — 1957"] },
+  { event: "تأسيس حلف وارسو", correct: "ماي 14 — 1955", wrong: ["فيفري 24 — 1955", "أبريل 18-24 — 1955", "أبريل 4 — 1949"] },
+
+  // 1956
+  { event: "حل مكتب الكومينفورم", correct: "أبريل 17 — 1956", wrong: ["أكتوبر 5 — 1947", "جانفي 5 — 1957", "ماي 14 — 1955"] },
+
+  // 1957
+  { event: "إطلاق مشروع أيزنهاور", correct: "جانفي 5 — 1957", wrong: ["أبريل 17 — 1956", "أوت 13 — 1961", "جوان 20 — 1963"] },
+
+  // 1961
+  { event: "بناء جدار برلين", correct: "أوت 13 — 1961", wrong: ["سبتمبر 6-1 — 1961", "نوفمبر 9 — 1989", "أكتوبر 3 — 1990"] },
+  { event: "تأسيس حركة عدم الانحياز في مؤتمر بلغراد (1-6 سبتمبر)", correct: "سبتمبر 6-1 — 1961", wrong: ["أوت 13 — 1961", "أبريل 18-24 — 1955", "جوان 20 — 1963"] },
+
+  // 1963
+  { event: "تركيب الخط الهاتفي الأحمر بين موسكو وواشنطن", correct: "جوان 20 — 1963", wrong: ["أوت 13 — 1961", "جانفي 5 — 1957", "نوفمبر 9 — 1989"] },
+
+  // 1989
+  { event: "تحطيم جدار برلين", correct: "نوفمبر 9 — 1989", wrong: ["ديسمبر 3-4 — 1989", "أكتوبر 3 — 1990", "أوت 13 — 1961"] },
+  { event: "مؤتمر مالطا (3-4 ديسمبر)", correct: "ديسمبر 3-4 — 1989", wrong: ["نوفمبر 9 — 1989", "أكتوبر 3 — 1990", "جوان 20 — 1963"] },
+
+  // 1990
+  { event: "توحيد الألمانيتين رسمياً", correct: "أكتوبر 3 — 1990", wrong: ["نوفمبر 9 — 1989", "ديسمبر 3-4 — 1989", "جويلية 1 — 1991"] },
+
+  // 1991
+  { event: "حل منظمة الكوميكون", correct: "جوان 28 — 1991", wrong: ["جويلية 1 — 1991", "ديسمبر 25-21 — 1991", "أكتوبر 3 — 1990"] },
+  { event: "حل حلف وارسو", correct: "جويلية 1 — 1991", wrong: ["جوان 28 — 1991", "ديسمبر 25-21 — 1991", "ديسمبر 25 — 1991"] },
+  { event: "مؤتمر ألما آتا وإعلان رابطة الدول المستقلة (21-25 ديسمبر)", correct: "ديسمبر 25-21 — 1991", wrong: ["جوان 28 — 1991", "جويلية 1 — 1991", "ديسمبر 25 — 1991"] },
+  { event: "سقوط الاتحاد السوفيتي رسمياً وتنحي غورباتشوف", correct: "ديسمبر 25 — 1991", wrong: ["ديسمبر 25-21 — 1991", "جويلية 1 — 1991", "نوفمبر 9 — 1989"] },
+];
+
+let questions = [], current = 0, score = 0, correctCount = 0, answered = false;
+
+function shuffle(arr) { return [...arr].sort(() => Math.random() - 0.5); }
+
+function buildQuestions(raw) {
+  return raw.map(q => ({ event: q.event, correct: q.correct, options: shuffle([q.correct, ...q.wrong]) }));
+}
+
+function startGame() {
+  questions = buildQuestions(shuffle(ALL_QUESTIONS));
+  current = 0; score = 0; correctCount = 0; answered = false;
+  document.getElementById('end-screen').classList.remove('show');
+  document.getElementById('game-area').style.display = 'block';
+  updateStats(); renderQuestion();
+}
+
+function renderQuestion() {
+  const q = questions[current];
+  answered = false;
+  document.getElementById('q-number').textContent = `السؤال ${current + 1} من ${questions.length}`;
+  document.getElementById('q-text').textContent = q.event;
+
+  const optEl = document.getElementById('options');
+  optEl.innerHTML = '';
+  q.options.forEach(opt => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.textContent = opt;
+    btn.onclick = () => checkAnswer(opt, btn);
+    optEl.appendChild(btn);
+  });
+
+  document.getElementById('feedback').className = 'feedback';
+  document.getElementById('feedback').textContent = '';
+  document.getElementById('next-btn').className = 'next-btn';
+  document.getElementById('next-btn').textContent = current === questions.length - 1 ? 'عرض النتيجة 🏆' : 'السؤال التالي ←';
+  document.getElementById('progress').style.width = (current / questions.length * 100) + '%';
+}
+
+function checkAnswer(selected, btn) {
+  if (answered) return;
+  answered = true;
+  const q = questions[current];
+  document.querySelectorAll('.option-btn').forEach(b => b.disabled = true);
+  const fb = document.getElementById('feedback');
+
+  if (selected === q.correct) {
+    btn.classList.add('correct');
+    score += 10; correctCount++;
+    fb.className = 'feedback correct-fb show';
+    fb.innerHTML = `✅ <strong>ممتاز!</strong> الإجابة صحيحة: <strong>${q.correct}</strong>`;
+  } else {
+    btn.classList.add('wrong');
+    fb.className = 'feedback wrong-fb show';
+    fb.innerHTML = `❌ <strong>خطأ!</strong> الإجابة الصحيحة: <strong>${q.correct}</strong>`;
+    document.querySelectorAll('.option-btn').forEach(b => { if (b.textContent === q.correct) b.classList.add('reveal-correct'); });
+  }
+  updateStats();
+  document.getElementById('next-btn').classList.add('show');
+}
+
+function nextQuestion() {
+  current++;
+  if (current >= questions.length) showEnd();
+  else renderQuestion();
+}
+
+function updateStats() {
+  document.getElementById('score-display').textContent = score;
+  document.getElementById('q-display').textContent = `${Math.min(current + 1, questions.length)} / ${questions.length}`;
+  document.getElementById('correct-display').textContent = correctCount;
+}
+
+function showEnd() {
+  document.getElementById('game-area').style.display = 'none';
+  document.getElementById('progress').style.width = '100%';
+  document.getElementById('end-screen').classList.add('show');
+  document.getElementById('end-score').textContent = `${correctCount} / ${questions.length}`;
+  document.getElementById('score-display').textContent = score;
+
+  const pct = correctCount / questions.length;
+  const [trophy, title, msg] =
+    pct === 1      ? ['🏆','مثالي! عبقري التاريخ','حصلت على جميع الإجابات صحيحة! أنت جاهز تماماً للباكالوريا.'] :
+    pct >= 0.8     ? ['🥇','ممتاز جداً!','نتيجة رائعة! راجع الأسئلة التي أخطأت فيها وستكون مثالياً.'] :
+    pct >= 0.6     ? ['🥈','جيد! استمر في المراجعة','ركّز على التواريخ الدقيقة وكرّر اللعبة مجدداً.'] :
+    pct >= 0.4     ? ['🥉','تحتاج مزيداً من المراجعة','لا تيأس! راجع التواريخ ثم حاول من جديد.'] :
+                     ['📚','راجع الدروس أولاً','التواريخ تحتاج مراجعة مكثفة. العب مرة أخرى بعد المراجعة!'];
+
+  document.getElementById('trophy').textContent = trophy;
+  document.getElementById('end-title').textContent = title;
+  document.getElementById('end-msg').textContent = msg;
+}
+
+function restartGame() { startGame(); }
+startGame();
+</script>
+</body>
+</html>
